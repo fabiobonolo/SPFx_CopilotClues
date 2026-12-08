@@ -1,0 +1,69 @@
+name: Build SharePoint package
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build app and .sppkg
+        shell: bash
+        run: |
+          set -o pipefail
+          node scripts/build.mjs 2>&1 | tee build.log
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: copilot-clues-sppkg
+          path: dist/copilot-clues.sppkg
+          if-no-files-found: error
+
+      - name: Publish release
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./spfx/config/package-solution.json').solution.version.split('.').slice(0,3).join('.')")
+          TAG="v${VERSION}"
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --title "Copilot Clues ${VERSION}" --notes-file docs/RELEASE_NOTES.md --latest
+          fi
+          gh release upload "$TAG" dist/copilot-clues.sppkg --clobber
+          gh release edit "$TAG" --notes-file docs/RELEASE_NOTES.md
+
+      - name: Report failure as issue
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "Der automatische Build ist fehlgeschlagen (Lauf ${GITHUB_RUN_NUMBER}, Commit ${GITHUB_SHA})."
+            echo
+            echo "Letzte Zeilen des Protokolls:"
+            echo
+            echo '```'
+            if [ -f build.log ]; then tail -c 45000 build.log; else echo "(kein Protokoll)"; fi
+            echo '```'
+          } > issue.md
+          gh issue create --title "Build fehlgeschlagen (Lauf ${GITHUB_RUN_NUMBER})" --body-file issue.md
