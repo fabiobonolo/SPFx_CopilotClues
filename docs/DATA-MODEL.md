@@ -1,0 +1,39 @@
+# Data model / Datenmodell
+
+All lists are created by the setup wizard on the **data site** (generic lists, template 100). Column names are internal names; the app reads and writes only these columns. Source of truth in code: [`app/src/data-access/lists.ts`](../app/src/data-access/lists.ts).
+
+Alle Listen legt der Einrichtungs-Assistent auf der **Daten-Website** an. Massgebend ist [`app/src/data-access/lists.ts`](../app/src/data-access/lists.ts).
+
+| List | Item security | Content |
+|---|---|---|
+| `CopilotClues-Spielerdaten` | own items only | one row per answered challenge |
+| `CopilotClues-Runden` | own items only | one row per finished round |
+| `CopilotClues-Spielerregistry` | read all, edit own | known players (self-registration, manual, Entra) |
+| `CopilotClues-Rangliste` | read all, edit own | one row per person who **agreed** to appear on the leaderboard |
+| `CopilotClues-Fragenpruefung` | players read only | review status and monthly source check of the question catalog |
+| `CopilotClues-Admins` | players read only | additional admins |
+| `CopilotClues-Einstellungen` | players read only | settings of this installation (key/value) |
+
+## Columns
+
+**CopilotClues-Spielerdaten** – `Title` (question id), `SpielerId` (Entra object id, indexed), `SpielerName`, `Geloest` (yes/no), `Punkte`, `WarumKorrekt` (`ja`/`nein`/empty), `PromptChecks`, `Skill`, `Kategorie`, `Modus`, `Zielgruppe` (comma-separated roles), `Zeitpunkt` (Unix ms)
+
+**CopilotClues-Runden** – `Title` (round id), `SpielerId` (indexed), `SpielerName`, `Rolle`, `Modus`, `Familie`, `Punkte`, `Richtig`, `Anzahl`, `Zeitpunkt`
+
+**CopilotClues-Spielerregistry** – `Title` (display name), `SpielerId` (indexed), `Email`, `Typ` (choice `intern`/`gast`), `Aktiv` (yes/no), `Quelle` (choice `entra`/`manuell`/`selbst`), `HinzugefuegtVon`
+
+**CopilotClues-Rangliste** – `Title` (name shown on the leaderboard, chosen by the person), `SpielerId` (indexed), `Daten` (compact JSON of the person's own rounds and challenges, max. ~60,000 characters, oldest challenges dropped first), `Aktualisiert` (Unix ms)
+
+**CopilotClues-Fragenpruefung** – `Title` (question id), `Status` (`approved`/`review`/`draft`/`retired`), `Pruefgrund`, `LearnErgebnis` (`ok`/`abweichung`/`quelle-fehlt`/`offen`), `LearnNotiz`, `LearnGeprueftAm` (YYYY-MM-DD), `Produkt`, `KorrekteAntwort`, `QuelleUrl`, `Kernaussage`, `GeaendertAm` (Unix ms), `GeaendertVon`
+
+**CopilotClues-Admins** – `Title` (name), `BenutzerId` (Entra object id, indexed), `HinzugefuegtVon`
+
+**CopilotClues-Einstellungen** – `Title` (key), `Wert` (value). Keys: `RanglisteAktiv`, `AdminGruppe`, `AdminGruppeId`, `SpielerGruppe`, `SpielerGruppeId`, `Spielberechtigung` (`group`/`all`/`manual`), `EingerichtetAm`, `EingerichtetVon`, `Version`
+
+## Tenant property
+
+`CopilotClues.DataSiteUrl` (tenant storage entity in the app catalog) – optional tenant-wide default for the data site. See [INSTALLATION.md](INSTALLATION.md#7-optional).
+
+## Question catalog
+
+The 250 questions ship with the app (`app/src/data`, translations in `app/src/i18n/questions`). The list `CopilotClues-Fragenpruefung` only stores the review status and the result of the monthly source check.

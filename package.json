@@ -1,0 +1,14 @@
+{
+  "name": "spfx-copilot-clues",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Copilot Clues: Who am AI? – SharePoint-Framework-Paket (Teams und SharePoint)",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.14.0 <23.0.0 || >=24.12.0 <25.0.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "npm --prefix app run dev"
+  }
+}
