@@ -2,7 +2,7 @@
 
 **Setup:** Open Copilot Cowork in Microsoft 365 Copilot and write:
 
-> Set up a scheduled task that runs every month on the 1st at 06:00 with the following instructions:
+> Set up a scheduled task that runs every month on the 1st at 06:00 in Time Zone of Switzerland with the following instructions:
 
 Then paste the text below. Replace `{{SITE_URL}}` with your site URL first
 (e.g. `https://contoso.sharepoint.com/sites/copilot-clues`).
