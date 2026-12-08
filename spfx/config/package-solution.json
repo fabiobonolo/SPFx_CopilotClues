@@ -1,0 +1,47 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/package-solution.schema.json",
+  "solution": {
+    "name": "copilot-clues-client-side-solution",
+    "title": "Copilot Clues: Who am AI?",
+    "id": "241b4ec6-4ddb-46cc-ba81-83480d779f8e",
+    "version": "1.0.0.0",
+    "includeClientSideAssets": true,
+    "skipFeatureDeployment": true,
+    "developer": {
+      "name": "Copilot Clues contributors",
+      "websiteUrl": "https://github.com/fabiobonolo/SPFx_CopilotClues",
+      "privacyUrl": "https://github.com/fabiobonolo/SPFx_CopilotClues/blob/main/docs/PRIVACY.md",
+      "termsOfUseUrl": "https://github.com/fabiobonolo/SPFx_CopilotClues/blob/main/LICENSE",
+      "mpnId": "Undefined-1.24.1"
+    },
+    "metadata": {
+      "shortDescription": {
+        "default": "Role-based game for Microsoft 365 Copilot adoption",
+        "de-de": "Rollenbasiertes Spiel für die Einführung von Microsoft 365 Copilot"
+      },
+      "longDescription": {
+        "default": "Copilot Clues: Who am AI? teaches which Copilot experience fits which task – for end users, makers and administrators. Scores stay in SharePoint lists of your own tenant; the leaderboard is opt-in.",
+        "de-de": "Copilot Clues: Who am AI? zeigt spielerisch, welches Copilot-Erlebnis für welche Aufgabe passt – für Endanwender, Maker und Administratoren. Spielstände bleiben in SharePoint-Listen im eigenen Tenant, die Rangliste ist freiwillig."
+      },
+      "screenshotPaths": [],
+      "videoUrl": "",
+      "categories": []
+    },
+    "webApiPermissionRequests": [
+      { "resource": "Microsoft Graph", "scope": "User.Read.All" },
+      { "resource": "Microsoft Graph", "scope": "GroupMember.Read.All" },
+      { "resource": "Microsoft Graph", "scope": "GroupMember.ReadWrite.All" }
+    ],
+    "features": [
+      {
+        "title": "Copilot Clues Feature",
+        "description": "Activates the Copilot Clues web part.",
+        "id": "8176837f-3987-4b92-952a-68506265296d",
+        "version": "1.0.0.0"
+      }
+    ]
+  },
+  "paths": {
+    "zippedPackage": "solution/copilot-clues.sppkg"
+  }
+}

@@ -1,0 +1,24 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+
+node_modules
+dist
+lib
+lib-dts
+lib-commonjs
+lib-esm
+jest-output
+release
+solution
+temp
+*.sppkg
+.heft
+.spfx-scaffold.jsonl
+coverage
+.DS_Store
+
+# vom Build erzeugt (scripts/build.mjs)
+app-dist
+teams/*.png
