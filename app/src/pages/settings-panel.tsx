@@ -13,7 +13,7 @@ export function SettingsPanel() {
   const t = useT();
   const lang = useLang();
   const confirm = useConfirm();
-  const { settings, saveSettings, canManage } = useInstallStore();
+  const { settings, saveSettings, canManage, updateAvailable } = useInstallStore();
   const [busy, setBusy] = useState(false);
   const host = getHost();
 
@@ -102,6 +102,17 @@ export function SettingsPanel() {
             {settings.playerAccess === "group" ? settings.playerGroupName : settings.playerAccess === "all" ? t("Alle internen Personen", "Everyone internal", "Toutes les personnes internes", "Tutte le persone interne") : t("Manuell", "Manual", "Manuel", "Manuale")}
           </dd>
         </dl>
+        {updateAvailable && (
+          <p role="status" className="mt-2 rounded-xl border border-amber-700 px-3 py-2 text-sm font-medium text-amber-800 dark:border-amber-400 dark:text-amber-300">
+            {t(
+              "Update verfügbar (Version {v}): Führe die Einrichtung einmal erneut aus, damit neue Listen wie «CopilotClues-Fragenkatalog» angelegt werden. Bestehende Daten bleiben erhalten.",
+              "Update available (version {v}): run the setup once more so that new lists such as “CopilotClues-Fragenkatalog” are created. Existing data is kept.",
+              "Mise à jour disponible (version {v}) : relance la configuration une fois pour créer les nouvelles listes comme « CopilotClues-Fragenkatalog ». Les données existantes sont conservées.",
+              "Aggiornamento disponibile (versione {v}): ripeti la configurazione una volta per creare i nuovi elenchi come «CopilotClues-Fragenkatalog». I dati esistenti restano invariati.",
+              { v: APP_VERSION },
+            )}
+          </p>
+        )}
         <p className="mt-2 text-xs text-muted-foreground">
           {t("Ändern über «Einrichtung erneut ausführen».", "Change via “Run setup again”.", "Modifier via « Relancer la configuration ».", "Modifica tramite «Ripeti configurazione».")}
         </p>

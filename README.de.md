@@ -14,7 +14,8 @@ Diese Ausgabe ist ein **SharePoint-Framework-Paket (SPFx, `.sppkg`)**. Es wird e
 - **Kompetenzprofil** (Skill-Radar), Ränge und Punkte
 - **Rangliste mit Zustimmung:** Nur wer ausdrücklich zustimmt, erscheint – mit Namen oder Spielernamen. Admins können die Rangliste ganz ausschalten.
 - **Einrichtungs-Assistent:** legt beim ersten Öffnen Listen, Berechtigungen und Gruppenzuordnung an
-- **Verwaltung:** Fragekatalog freigeben, monatlicher Quellen-Abgleich, Spieler-Registry, Admins, Abgleich der Entra-Gruppen, Einstellungen
+- **Wachsender Fragekatalog:** neue Fragen und Neufassungen pro Tenant über die Liste «CopilotClues-Fragenkatalog» – optional jeden Monat automatisch vorgeschlagen, immer mit Freigabe
+- **Verwaltung:** Fragekatalog freigeben (mit begründeter Übersteuerung der Qualitätsregeln), monatlicher Quellen-Abgleich, Spieler-Registry, Admins, Abgleich der Entra-Gruppen, Einstellungen
 - **Hell- und Dunkelmodus** im Design «Brand 2026» (Deep Ink, Signature Lime, Signal Cyan)
 
 ## Schnellstart
@@ -67,9 +68,9 @@ node scripts/build.mjs        # Node.js 22 LTS oder 24 LTS
 # Ergebnis: dist/copilot-clues.sppkg
 ```
 
-## Monatlicher Quellen-Abgleich
+## Fragekatalog aktuell halten und erweitern
 
-Microsoft benennt Produkte um und ändert Funktionen. Ein monatlicher Abgleich der Fragen mit Microsoft Learn hält den Katalog aktuell – zum Beispiel als geplante Aufgabe in Copilot Cowork: [docs/monthly-check-prompt.de.md](docs/monthly-check-prompt.de.md).
+Microsoft benennt Produkte um und bringt laufend neue Funktionen. Optional prüft eine monatliche Automatisierung in Copilot Cowork jede Frage gegen Microsoft Learn, Support und Adoption, schlägt Neufassungen vor und legt jeden Monat neue Fragen als Entwurf an – ohne neue Version des Pakets. Freigegeben wird immer in der App. Prompt: [docs/monthly-check-prompt.de.md](docs/monthly-check-prompt.de.md) · Ablauf: [docs/QUESTION-CATALOG.de.md](docs/QUESTION-CATALOG.de.md).
 
 ## Lizenz
 

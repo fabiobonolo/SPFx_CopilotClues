@@ -4,12 +4,12 @@
 import { create } from "zustand";
 import { getHost, isDemoHost } from "@/platform/host";
 import type { HostResponse } from "@/platform/host-contract";
-import { LISTS, LIST_ORDER, type FieldDef, type ListDef, type ListKey } from "@/data-access/lists";
+import { LISTS, LIST_ORDER, OPTIONAL_LISTS, type FieldDef, type ListDef, type ListKey } from "@/data-access/lists";
 import { listApiUrl } from "@/data-access/store";
 import { AdminsService, EinstellungenService } from "@/data-access/services";
 import { findGroupByName, isMemberOf } from "@/data-access/graph-services";
 
-export const APP_VERSION = "1.0.0";
+export const APP_VERSION = "1.2.0";
 export const TENANT_DATA_SITE_KEY = "CopilotClues.DataSiteUrl";
 
 export type PlayerAccess = "group" | "all" | "manual";
@@ -55,6 +55,8 @@ export type InstallState = "checking" | "ready" | "missing" | "partial" | "no-ac
 interface InstallStore {
   state: InstallState;
   missing: ListKey[];
+  /** Ein Update der Einrichtung ist nötig (neue Listen oder ältere Version). Die App läuft trotzdem. */
+  updateAvailable: boolean;
   settings: Settings;
   settingRows: Record<string, number>;
   /** Besitzerrechte auf der Daten-Website (darf einrichten, ist immer Admin) */
@@ -138,6 +140,7 @@ async function readSettingRows() {
 export const useInstallStore = create<InstallStore>((set, get) => ({
   state: "checking",
   missing: [],
+  updateAvailable: false,
   settings: DEFAULT_SETTINGS,
   settingRows: {},
   canManage: false,
@@ -187,9 +190,15 @@ export const useInstallStore = create<InstallStore>((set, get) => ({
         }
       }
       const neverInstalled = !settings.version && !settings.installedAt;
+      const required = missing.filter((k) => !OPTIONAL_LISTS.includes(k));
       const state: InstallState =
-        missing.length === LIST_ORDER.length || (missing.length === 0 && neverInstalled) ? "missing" : missing.length > 0 || !settings.version ? "partial" : "ready";
-      set({ state, missing, settings, settingRows: ids, canManage, isGroupAdmin });
+        missing.length === LIST_ORDER.length || (missing.length === 0 && neverInstalled)
+          ? "missing"
+          : required.length > 0 || !settings.version
+            ? "partial"
+            : "ready";
+      const updateAvailable = state === "ready" && (missing.length > 0 || settings.version !== APP_VERSION);
+      set({ state, missing, updateAvailable, settings, settingRows: ids, canManage, isGroupAdmin });
     } catch {
       set({ state: "error" });
     }

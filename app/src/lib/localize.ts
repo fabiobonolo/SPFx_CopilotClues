@@ -1,5 +1,6 @@
 import type { Question } from "@/data/questions";
 import { QUESTION_TEXTS, type QText } from "@/i18n/questions";
+import { catalogText } from "@/data/catalog";
 import { useLang, type Lang } from "@/lib/i18n";
 
 // Übersetzte Anzeige einer Frage. Die Spiellogik arbeitet weiter mit den deutschen
@@ -19,7 +20,7 @@ export interface LocalizedQuestion {
 }
 
 function textFor(q: Question, lang: Lang): QText | undefined {
-  const t = QUESTION_TEXTS[lang]?.[q.id];
+  const t = QUESTION_TEXTS[lang]?.[q.id] ?? catalogText(lang, q.id);
   if (!t) return undefined;
   return t;
 }

@@ -1,7 +1,6 @@
 import {
   FAMILIES,
   MODES,
-  QUESTIONS,
   SKILL_ORDER,
   SKILLS,
   shuffle,
@@ -14,6 +13,7 @@ import {
 } from "@/data/questions";
 import type { Attempt, RegistryOverride } from "@/lib/progress";
 import { addMonths } from "@/lib/learn";
+import { allQuestions, catalogMeta } from "@/data/catalog";
 import { m, type Lang, type Msg } from "@/lib/i18n";
 
 /** Baut eine Meldung in allen Sprachen aus einer Funktion. */
@@ -34,7 +34,7 @@ export function decisionPoints(difficulty: 1 | 2 | 3): number {
 
 // ── Registry ────────────────────────────────────────────
 export function effectiveQuestions(overrides: Record<string, RegistryOverride>): Question[] {
-  return QUESTIONS.map((q) => {
+  const base = allQuestions().map((q) => {
     const o = overrides[q.id];
     if (!o) return q;
     let next = o.status ? { ...q, status: o.status, reviewReason: o.reviewReason } : q;
@@ -44,9 +44,19 @@ export function effectiveQuestions(overrides: Record<string, RegistryOverride>):
     }
     return next;
   });
+  // Neufassungen: Eine freigegebene Frage mit «Ersetzt» nimmt die alte Fassung aus dem Spiel.
+  const replacedBy = new Map<string, string>();
+  for (const q of base) {
+    const old = catalogMeta(q.id).replaces;
+    if (old && q.status === "approved") replacedBy.set(old, q.id);
+  }
+  if (replacedBy.size === 0) return base;
+  return base.map((q) => {
+    const by = replacedBy.get(q.id);
+    return by && q.status !== "retired" ? { ...q, status: "retired" as const, reviewReason: `Ersetzt durch ${by}` } : q;
+  });
 }
 
-export const QUESTION_BY_ID = new Map(QUESTIONS.map((q) => [q.id, q]));
 
 const DEV_TERMS = [
   "SDK",

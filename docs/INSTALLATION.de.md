@@ -115,15 +115,16 @@ Connect-SPOService -Url https://contoso-admin.sharepoint.com
 Set-SPOStorageEntity -Site https://contoso.sharepoint.com/sites/appcatalog -Key "CopilotClues.DataSiteUrl" -Value "https://contoso.sharepoint.com/sites/copilot-clues" -Description "Copilot Clues: Website mit den Spieldaten" -Comments "" -StoreType Tenant
 ```
 
-### Monatlicher Quellen-Abgleich
+### Monatliche Automatisierung (Quellen-Abgleich und neue Fragen)
 
-Siehe [monthly-check-prompt.de.md](monthly-check-prompt.de.md) – z. B. als geplante Aufgabe in Copilot Cowork.
+Optional. Siehe [monthly-check-prompt.de.md](monthly-check-prompt.de.md) – als geplante Aufgabe in Copilot Cowork. Ablauf und Freigabe: [QUESTION-CATALOG.de.md](QUESTION-CATALOG.de.md).
 
 ## Aktualisieren
 
 1. Neues `copilot-clues.sppkg` herunterladen
 2. In «Apps verwalten» erneut hochladen → **Ersetzen**
-3. Kommen neue Listen oder Spalten dazu, zeigt die App Besitzern der Daten-Website den Assistenten mit **«Aktualisieren»**. Spielstände bleiben erhalten.
+3. Kommen neue Listen oder Spalten dazu, zeigt die App Admins unter **Verwaltung → Einstellungen** den Hinweis «Update verfügbar». Dort **«Einrichtung erneut ausführen»** (als Besitzer der Daten-Website). Spielstände bleiben erhalten; bis dahin läuft das Spiel normal weiter.
+   - **Update auf 1.2:** legt die Liste `CopilotClues-Fragenkatalog` und in `CopilotClues-Fragenpruefung` die Spalten `Zielgruppe`, `Modus`, `Familie` an. Danach unter *Quellen-Abgleich* einmal «Katalog übertragen», damit die neuen Spalten gefüllt werden.
 
 ## Deinstallieren
 

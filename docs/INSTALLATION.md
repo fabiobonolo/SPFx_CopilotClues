@@ -115,15 +115,16 @@ Connect-SPOService -Url https://contoso-admin.sharepoint.com
 Set-SPOStorageEntity -Site https://contoso.sharepoint.com/sites/appcatalog -Key "CopilotClues.DataSiteUrl" -Value "https://contoso.sharepoint.com/sites/copilot-clues" -Description "Copilot Clues: site with the game data" -Comments "" -StoreType Tenant
 ```
 
-### Monthly source check
+### Monthly automation (source check and new questions)
 
-See [monthly-check-prompt.en.md](monthly-check-prompt.en.md) – e.g. as a scheduled task in Copilot Cowork.
+Optional. See [monthly-check-prompt.en.md](monthly-check-prompt.en.md) – as a scheduled task in Copilot Cowork. Flow and approval: [QUESTION-CATALOG.md](QUESTION-CATALOG.md).
 
 ## Updating
 
 1. Download the new `copilot-clues.sppkg`
 2. Upload it again in "Manage apps" → **Replace**
-3. If new lists or columns are added, the app shows the wizard with **"Update"** to owners of the data site. Scores are kept.
+3. If new lists or columns are added, admins see "Update available" under **Admin → Settings**. Click **"Run setup again"** there (as an owner of the data site). Scores are kept; until then the game keeps running.
+   - **Update to 1.2:** creates the list `CopilotClues-Fragenkatalog` and the columns `Zielgruppe`, `Modus`, `Familie` in `CopilotClues-Fragenpruefung`. Afterwards run *Source check → Transfer catalog* once so the new columns are filled.
 
 ## Uninstalling
 

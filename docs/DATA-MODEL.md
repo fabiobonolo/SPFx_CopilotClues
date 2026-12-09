@@ -11,6 +11,7 @@ Alle Listen legt der Einrichtungs-Assistent auf der **Daten-Website** an. Massge
 | `CopilotClues-Spielerregistry` | read all, edit own | known players (self-registration, manual, Entra) |
 | `CopilotClues-Rangliste` | read all, edit own | one row per person who **agreed** to appear on the leaderboard |
 | `CopilotClues-Fragenpruefung` | players read only | review status and monthly source check of the question catalog |
+| `CopilotClues-Fragenkatalog` | players read only | extension of the question catalog: new questions and revisions (since 1.2, optional) |
 | `CopilotClues-Admins` | players read only | additional admins |
 | `CopilotClues-Einstellungen` | players read only | settings of this installation (key/value) |
 
@@ -24,9 +25,11 @@ Alle Listen legt der Einrichtungs-Assistent auf der **Daten-Website** an. Massge
 
 **CopilotClues-Rangliste** – `Title` (name shown on the leaderboard, chosen by the person), `SpielerId` (indexed), `Daten` (compact JSON of the person's own rounds and challenges, max. ~60,000 characters, oldest challenges dropped first), `Aktualisiert` (Unix ms)
 
-**CopilotClues-Fragenpruefung** – `Title` (question id), `Status` (`approved`/`review`/`draft`/`retired`), `Pruefgrund`, `LearnErgebnis` (`ok`/`abweichung`/`quelle-fehlt`/`offen`), `LearnNotiz`, `LearnGeprueftAm` (YYYY-MM-DD), `Produkt`, `KorrekteAntwort`, `QuelleUrl`, `Kernaussage`, `GeaendertAm` (Unix ms), `GeaendertVon`
+**CopilotClues-Fragenpruefung** – `Title` (question id), `Status` (`approved`/`review`/`draft`/`retired`), `Pruefgrund`, `LearnErgebnis` (`ok`/`abweichung`/`quelle-fehlt`/`offen`), `LearnNotiz`, `LearnGeprueftAm` (YYYY-MM-DD), `Produkt`, `KorrekteAntwort`, `QuelleUrl`, `Kernaussage`, `GeaendertAm` (Unix ms), `GeaendertVon`, since 1.2: `Zielgruppe` (comma-separated roles), `Modus`, `Familie`
 
   Manual quality override: when an admin approves a question although an automatic quality rule failed, `Pruefgrund` starts with `[override:<rule keys>]` followed by the reason, e.g. `[override:contrast,valid] Contrast is in clue 3; source re-checked`. Rule keys: `unique`, `contrast`, `source`, `nodev`, `meta`, `valid`. The override only applies while `Status` is `approved`; sending the question back to review removes it.
+
+**CopilotClues-Fragenkatalog** (since 1.2) – `Title` (question id, `a-z0-9-`), `Status` (`draft`/`retired`; approval only in the app), `FrageJson` (complete question in the exchange format, all languages), `Ersetzt` (id of the question this revision replaces), `Herkunft` (e.g. `automatisierung-neu`, `automatisierung-neufassung`, `manuell`), `Notiz`, `Produkt`, `Zielgruppe`, `Modus`, `QuelleUrl`, `GueltigBis` (YYYY-MM-DD). The last five columns are for reading in SharePoint only; the app uses `FrageJson`. See [QUESTION-CATALOG.md](QUESTION-CATALOG.md).
 
 **CopilotClues-Admins** – `Title` (name), `BenutzerId` (Entra object id, indexed), `HinzugefuegtVon`
 
@@ -38,4 +41,4 @@ Alle Listen legt der Einrichtungs-Assistent auf der **Daten-Website** an. Massge
 
 ## Question catalog
 
-The 250 questions ship with the app (`app/src/data`, translations in `app/src/i18n/questions`). The list `CopilotClues-Fragenpruefung` only stores the review status and the result of the monthly source check.
+The 250 base questions ship with the app (`app/src/data`, translations in `app/src/i18n/questions`, community additions in `app/src/data/community-questions.json`). The list `CopilotClues-Fragenpruefung` only stores the review status and the result of the monthly source check. New questions and revisions per tenant live in `CopilotClues-Fragenkatalog` – see [QUESTION-CATALOG.md](QUESTION-CATALOG.md).

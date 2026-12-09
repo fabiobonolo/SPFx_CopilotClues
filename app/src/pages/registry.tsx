@@ -25,6 +25,8 @@ import { useProgressStore } from "@/lib/progress";
 import { LEARN_LABEL } from "@/lib/learn";
 import { cn } from "@/lib/utils";
 import { QuestionLogo } from "@/components/tool-logo";
+import { CatalogCard } from "@/components/catalog-card";
+import { catalogMeta, useCatalogStore } from "@/data/catalog";
 import { TYPE_LABELS } from "@/data/questions";
 import { m, useLang, useT, type Msg } from "@/lib/i18n";
 import { localizeQuestion, useLocalizedQuestion } from "@/lib/localize";
@@ -72,7 +74,11 @@ function QuestionsPanel() {
     }
     return map;
   }, [reviewRows]);
-  const questions = useMemo(() => effectiveQuestions(data.registry), [data.registry]);
+  const catalogVersion = useCatalogStore((s) => s.version);
+  const questions = useMemo(() => {
+    void catalogVersion; // Erweiterung neu geladen → neu rechnen
+    return effectiveQuestions(data.registry);
+  }, [data.registry, catalogVersion]);
   const [status, setStatus] = useState<QuestionStatus | "all">("all");
   const [role, setRole] = useState<Role | "all">("all");
   const [mode, setMode] = useState<Mode | "all">("all");
@@ -109,6 +115,7 @@ function QuestionsPanel() {
 
   return (
     <div className="space-y-5">
+      <CatalogCard questions={questions} />
       {saveError && (
         <p role="alert" className="rounded-xl border border-red-700 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-400 dark:text-red-400">
           {t(
@@ -225,6 +232,13 @@ function QuestionsPanel() {
                         {lq.product}
                       </button>
                       <span className="block font-mono text-xs">{q.id}</span>
+                      {catalogMeta(q.id).origin === "list" && (
+                        <span className="mt-0.5 inline-flex rounded-full border border-brand-cyan px-1.5 text-[11px] font-medium text-brand-cyan">
+                          {catalogMeta(q.id).replaces
+                            ? t("Neufassung", "Revision", "Révision", "Revisione")
+                            : t("Neu", "New", "Nouvelle", "Nuova")}
+                        </span>
+                      )}
                       </span>
                       </span>
                     </td>
@@ -414,6 +428,31 @@ function QuestionDetail({ q }: { q: Question }) {
           <div className="col-span-2">
             <dt className="font-medium">{t("Notiz aus dem Abgleich", "Note from the check", "Note de la vérification", "Nota della verifica")}</dt>
             <dd className="leading-relaxed">{learn.learnNote}</dd>
+          </div>
+        )}
+        {catalogMeta(q.id).origin === "list" && (
+          <div className="col-span-2">
+            <dt className="font-medium">{t("Herkunft", "Origin", "Origine", "Origine")}</dt>
+            <dd>
+              {t(
+                "Liste «CopilotClues-Fragenkatalog»{s}",
+                "List “CopilotClues-Fragenkatalog”{s}",
+                "Liste « CopilotClues-Fragenkatalog »{s}",
+                "Elenco «CopilotClues-Fragenkatalog»{s}",
+                { s: catalogMeta(q.id).source ? ` · ${catalogMeta(q.id).source}` : "" },
+              )}
+              {catalogMeta(q.id).replaces && (
+                <span className="block">
+                  {t(
+                    "Ersetzt nach der Freigabe: {id}",
+                    "Replaces after approval: {id}",
+                    "Remplace après validation : {id}",
+                    "Sostituisce dopo l'approvazione: {id}",
+                    { id: catalogMeta(q.id).replaces ?? "" },
+                  )}
+                </span>
+              )}
+            </dd>
           </div>
         )}
         <div>

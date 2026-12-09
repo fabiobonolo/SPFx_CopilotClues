@@ -3,7 +3,7 @@ import type { IOperationResult } from "@/platform/managed-apps";
 import { SpielerdatenService } from "@/data-access/services";
 import { RundenService } from "@/data-access/services";
 import { AdminsService } from "@/data-access/services";
-import { FragenpruefungService } from "@/data-access/services";
+import { FragenkatalogService, FragenpruefungService } from "@/data-access/services";
 import { SpielerregistryService } from "@/data-access/services";
 import type { SpielerregistryRead } from "@/data-access/models";
 import type { SpielerdatenRead } from "@/data-access/models";
@@ -13,12 +13,12 @@ import type { FragenpruefungRead, FragenpruefungWrite } from "@/data-access/mode
 import {
   FAMILIES,
   MODES,
-  QUESTIONS,
   ROLES,
   SKILLS,
   type Family,
   type Mode,
   type ModeChoice,
+  type Question,
   type QuestionStatus,
   type Role,
   type RoleChoice,
@@ -26,6 +26,7 @@ import {
 } from "@/data/questions";
 import { escapeODataStringLiteral, logConnectorFailure } from "@/lib/connector-safety";
 import { setSiteOwner, useInstallStore } from "@/lib/installation";
+import { allQuestions, setCatalogRows, type CatalogRow } from "@/data/catalog";
 
 // Spielfortschritt, Admins und Fragenprüfung – gespeichert in den SharePoint-Listen
 // dieser App-Installation. Der Fragekatalog selbst bleibt im App-Code (Katalog-Owner).
@@ -88,6 +89,9 @@ export interface CheckRow {
   correctAnswer: string;
   sourceUrl: string;
   summary: string;
+  audience: string;
+  mode: string;
+  family: string;
 }
 
 export interface AdminEntry {
@@ -219,6 +223,9 @@ function toCheckRow(r: FragenpruefungRead): CheckRow | null {
     correctAnswer: str(r.KorrekteAntwort),
     sourceUrl: str(r.QuelleUrl),
     summary: str(r.Kernaussage),
+    audience: str(r.Zielgruppe),
+    mode: str(r.Modus),
+    family: str(r.Familie),
   };
 }
 
@@ -292,10 +299,19 @@ async function currentIdentity(): Promise<Identity> {
   return { objectId: u.objectId, name: u.fullName || "Unbekannt", tenantId: u.tenantId };
 }
 
+/** Erweiterung des Fragekatalogs. null = Liste fehlt oder nicht lesbar (die App läuft mit dem Grundkatalog). */
+export async function loadCatalogRows(): Promise<CatalogRow[] | null> {
+  try {
+    return await fetchAll("FragenkatalogService.getAll", (t) => FragenkatalogService.getAll({ maxPageSize: PAGE_SIZE, skipToken: t }));
+  } catch {
+    return null;
+  }
+}
+
 export async function loadAll(identity?: Identity): Promise<LoadedData> {
   const me = identity ?? (await currentIdentity());
   const filter = `SpielerId eq '${escapeODataStringLiteral(me.objectId)}'`;
-  const [att, rnd, chk, adm, ply] = await Promise.all([
+  const [att, rnd, chk, adm, ply, cat] = await Promise.all([
     fetchAll("SpielerdatenService.getAll", (t) =>
       SpielerdatenService.getAll({ filter, maxPageSize: PAGE_SIZE, skipToken: t }),
     ),
@@ -306,7 +322,10 @@ export async function loadAll(identity?: Identity): Promise<LoadedData> {
     fetchAll("AdminsService.getAll", (t) => AdminsService.getAll({ maxPageSize: PAGE_SIZE, skipToken: t })).catch((): never[] => []),
     // Spieler-Registry: fehlt sie oder ist sie nicht lesbar, läuft das Spiel trotzdem.
     loadPlayers().catch((): RegistryPlayer[] => []),
+    loadCatalogRows(),
   ]);
+  // Vor dem Speichern im Store setzen, damit alle Ansichten die Erweiterung sofort sehen.
+  setCatalogRows(cat);
   return {
     identity: me,
     attempts: att.map(toAttempt).filter((a): a is Attempt => a !== null).sort((a, b) => a.ts - b.ts),
@@ -397,6 +416,9 @@ async function upsertCheck(
       KorrekteAntwort: existing.correctAnswer,
       QuelleUrl: existing.sourceUrl,
       Kernaussage: existing.summary,
+      Zielgruppe: existing.audience,
+      Modus: existing.mode,
+      Familie: existing.family,
       GeaendertAm: existing.changedAt,
       GeaendertVon: existing.changedBy ?? "",
     };
@@ -442,6 +464,8 @@ interface ProgressState {
   retryFailed: () => Promise<void>;
   setRegistryStatus: (id: string, status: QuestionStatus, reviewReason: string | null) => Promise<boolean>;
   syncCatalog: (onProgress?: (done: number, total: number) => void) => Promise<{ created: number; updated: number }>;
+  /** Liest die Liste «CopilotClues-Fragenkatalog» neu ein. */
+  reloadCatalog: () => Promise<void>;
   addAdmin: (name: string, userId: string) => Promise<boolean>;
   removeAdmin: (rowId: number) => Promise<boolean>;
   addPlayer: (p: { name: string; userId: string; email: string; type: PlayerType; source?: PlayerSource }) => Promise<boolean>;
@@ -542,7 +566,7 @@ export const useProgressStore = create<ProgressState>((set, get) => {
       const me = get().identity;
       if (!me) return false;
       const existing = get().checks.find((c) => c.qid === id);
-      const q = QUESTIONS.find((x) => x.id === id);
+      const q = allQuestions().find((x) => x.id === id);
       try {
         const row = await upsertCheck(existing, {
           Title: id,
@@ -561,13 +585,20 @@ export const useProgressStore = create<ProgressState>((set, get) => {
       }
     },
 
+    reloadCatalog: async () => {
+      setCatalogRows(await loadCatalogRows());
+      // neues Registry-Objekt, damit alle Ansichten neu rechnen
+      set((s) => ({ data: { ...s.data, registry: buildRegistry(s.checks) } }));
+    },
+
     syncCatalog: async (onProgress) => {
       let created = 0;
       let updated = 0;
       let checks = [...get().checks];
-      const total = QUESTIONS.length;
+      const catalog = allQuestions();
+      const total = catalog.length;
       for (let i = 0; i < total; i++) {
-        const q = QUESTIONS[i];
+        const q = catalog[i];
         const existing = checks.find((c) => c.qid === q.id);
         const row = await upsertCheck(existing, { Title: q.id, ...catalogFields(q) });
         if (!existing) {
@@ -696,13 +727,23 @@ async function selfRegister(me: Identity): Promise<void> {
   if (p) useProgressStore.setState((s) => ({ players: [...s.players, p] }));
 }
 
-function catalogFields(q: (typeof QUESTIONS)[number]) {
-  return {
+function versionAtLeast(v: string, min: string): boolean {
+  const a = v.split(".").map((x) => Number(x) || 0);
+  const b = min.split(".").map((x) => Number(x) || 0);
+  for (let i = 0; i < 3; i++) if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0);
+  return true;
+}
+
+function catalogFields(q: Question) {
+  const base = {
     Produkt: q.product,
     KorrekteAntwort: q.correctAnswer,
     QuelleUrl: q.sourceUrl,
     Kernaussage: q.explanation.slice(0, 4000),
   };
+  // Die Spalten Zielgruppe/Modus/Familie legt erst die Einrichtung ab Version 1.2 an.
+  if (!versionAtLeast(useInstallStore.getState().settings.version, "1.2.0")) return base;
+  return { ...base, Zielgruppe: q.audience.join(","), Modus: q.mode, Familie: q.category };
 }
 
 /** Admin-Sicht: Website-Besitzer der Daten-Website, Mitglied der Admin-Gruppe oder Eintrag in der Admin-Liste. */

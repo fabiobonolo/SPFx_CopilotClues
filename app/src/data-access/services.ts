@@ -4,6 +4,7 @@ import { listDef, listStore } from "./store";
 import type {
   AdminsRead,
   EinstellungenRead,
+  FragenkatalogRead,
   FragenpruefungRead,
   IGetAllOptions,
   RanglisteRead,
@@ -56,6 +57,7 @@ function service<R extends { ID?: number }>(key: ListKey) {
 export const SpielerdatenService = service<SpielerdatenRead>("spielerdaten");
 export const RundenService = service<RundenRead>("runden");
 export const FragenpruefungService = service<FragenpruefungRead>("fragenpruefung");
+export const FragenkatalogService = service<FragenkatalogRead>("fragenkatalog");
 export const AdminsService = service<AdminsRead>("admins");
 export const SpielerregistryService = service<SpielerregistryRead>("spielerregistry");
 export const RanglisteService = service<RanglisteRead>("rangliste");

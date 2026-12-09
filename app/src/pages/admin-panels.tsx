@@ -12,7 +12,7 @@ import { LoadingState } from "@/components/states";
 import { OptionLogo } from "@/components/tool-logo";
 import { formatDate } from "@/components/challenge-view";
 import { useConfirm } from "@/hooks/use-confirm";
-import { QUESTIONS } from "@/data/questions";
+import { allQuestions } from "@/data/catalog";
 import { CATALOG_OWNER_ID, useIsAdmin, useProgressStore, type LearnResult, type PlayerType } from "@/lib/progress";
 import { GUID_RE, LEARN_LABEL, lastLearnCheck, nextLearnCheck } from "@/lib/learn";
 import { QuestionsPanel } from "@/pages/registry";
@@ -132,7 +132,8 @@ function LearnPanel() {
   const next = nextLearnCheck(last);
   const today = new Date().toISOString().slice(0, 10);
   const overdue = next !== null && next < today;
-  const missing = QUESTIONS.filter((q) => !checks.some((c) => c.qid === q.id)).length;
+  const catalog = allQuestions();
+  const missing = catalog.filter((q) => !checks.some((c) => c.qid === q.id)).length;
   const counts = useMemo(() => {
     const c: Record<LearnResult, number> = { ok: 0, abweichung: 0, "quelle-fehlt": 0, offen: 0 };
     for (const row of checks) c[row.learnResult ?? "offen"] += 1;
@@ -143,7 +144,7 @@ function LearnPanel() {
     .sort((a, b) => rank(a.learnResult) - rank(b.learnResult) || a.qid.localeCompare(b.qid));
 
   async function onSync() {
-    setSync({ done: 0, total: QUESTIONS.length });
+    setSync({ done: 0, total: catalog.length });
     try {
       const r = await syncCatalog((done, total) => setSync({ done, total }));
       toast.success(
@@ -230,7 +231,7 @@ function LearnPanel() {
                     "{m} of {n} questions are still missing from the review list – the monthly check only covers transferred questions.",
                     "{m} questions sur {n} manquent encore dans la liste – la vérification mensuelle ne porte que sur les questions transférées.",
                     "Mancano ancora {m} domande su {n} nell'elenco – la verifica mensile controlla solo le domande trasferite.",
-                    { m: missing, n: QUESTIONS.length },
+                    { m: missing, n: catalog.length },
                   )}
             </p>
           </div>

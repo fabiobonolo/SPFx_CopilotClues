@@ -1,7 +1,7 @@
 {
   "name": "copilot-clues-app",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "module",
   "description": "Copilot Clues: Who am AI? – Spiel-App (React), läuft im SharePoint-Framework-Webpart",
   "scripts": {

@@ -52,8 +52,25 @@ export interface FragenpruefungRead extends Base {
   Kernaussage?: string;
   GeaendertAm?: number;
   GeaendertVon?: string;
+  Zielgruppe?: string;
+  Modus?: string;
+  Familie?: string;
 }
 export type FragenpruefungWrite = FragenpruefungRead;
+
+export interface FragenkatalogRead extends Base {
+  Status?: string;
+  FrageJson?: string;
+  Ersetzt?: string;
+  Herkunft?: string;
+  Notiz?: string;
+  Produkt?: string;
+  Zielgruppe?: string;
+  Modus?: string;
+  QuelleUrl?: string;
+  GueltigBis?: string;
+}
+export type FragenkatalogWrite = FragenkatalogRead;
 
 export interface AdminsRead extends Base {
   BenutzerId?: string;

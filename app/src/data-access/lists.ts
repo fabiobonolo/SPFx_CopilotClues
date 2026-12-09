@@ -14,6 +14,7 @@ export type ListKey =
   | "spielerdaten"
   | "runden"
   | "fragenpruefung"
+  | "fragenkatalog"
   | "admins"
   | "spielerregistry"
   | "rangliste"
@@ -91,6 +92,29 @@ export const LISTS: Record<ListKey, ListDef> = {
       NOTE("Kernaussage"),
       N("GeaendertAm"),
       T("GeaendertVon"),
+      // ab 1.2: für die Lückenanalyse der monatlichen Automatisierung
+      T("Zielgruppe"),
+      T("Modus"),
+      T("Familie"),
+    ],
+  },
+  fragenkatalog: {
+    key: "fragenkatalog",
+    title: "CopilotClues-Fragenkatalog",
+    description:
+      "Copilot Clues: Erweiterung des Fragekatalogs – neue Fragen und Neufassungen (z. B. aus der monatlichen Automatisierung). Neue Zeilen sind Entwürfe; freigegeben wird in der App.",
+    security: "read-only",
+    fields: [
+      T("Status"),
+      NOTE("FrageJson"),
+      T("Ersetzt"),
+      T("Herkunft"),
+      NOTE("Notiz"),
+      T("Produkt"),
+      T("Zielgruppe"),
+      T("Modus"),
+      NOTE("QuelleUrl"),
+      T("GueltigBis"),
     ],
   },
   admins: {
@@ -130,7 +154,19 @@ export const LISTS: Record<ListKey, ListDef> = {
   },
 };
 
-export const LIST_ORDER: ListKey[] = ["einstellungen", "admins", "spielerregistry", "spielerdaten", "runden", "fragenpruefung", "rangliste"];
+export const LIST_ORDER: ListKey[] = [
+  "einstellungen",
+  "admins",
+  "spielerregistry",
+  "spielerdaten",
+  "runden",
+  "fragenpruefung",
+  "fragenkatalog",
+  "rangliste",
+];
+
+/** Listen, die erst mit einem späteren Update dazukamen: Fehlen sie, läuft die App weiter (Admins sehen einen Update-Hinweis). */
+export const OPTIONAL_LISTS: ListKey[] = ["fragenkatalog"];
 
 /** Spalten, die beim Lesen angefordert werden. */
 export function selectFields(def: ListDef): string[] {

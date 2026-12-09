@@ -14,7 +14,8 @@ This edition is a **SharePoint Framework package (SPFx, `.sppkg`)**. Upload it o
 - **Skills profile** (radar), levels and points
 - **Opt-in leaderboard:** only people who explicitly agree appear – with their name or a player name. Admins can switch the leaderboard off completely.
 - **Setup wizard:** creates lists, permissions and group assignments the first time the app is opened
-- **Admin area:** approve the question catalog, monthly source check, player registry, admins, Entra group sync, settings
+- **Growing question catalog:** new questions and revisions per tenant via the list “CopilotClues-Fragenkatalog” – optionally proposed automatically every month, always with approval
+- **Admin area:** approve the question catalog (with a justified override of the quality rules), monthly source check, player registry, admins, Entra group sync, settings
 - **Light and dark mode** in the "Brand 2026" design (Deep Ink, Signature Lime, Signal Cyan)
 
 ## Quick start
@@ -67,9 +68,9 @@ node scripts/build.mjs        # Node.js 22 LTS or 24 LTS
 # Output: dist/copilot-clues.sppkg
 ```
 
-## Monthly source check
+## Keeping the question catalog current and growing
 
-Microsoft renames products and changes features. A monthly check of the questions against Microsoft Learn keeps the catalog current – for example as a scheduled task in Copilot Cowork: [docs/monthly-check-prompt.en.md](docs/monthly-check-prompt.en.md).
+Microsoft renames products and keeps shipping new features. Optionally, a monthly automation in Copilot Cowork checks every question against Microsoft Learn, Support and Adoption, proposes revisions and adds new questions as drafts every month – without a new package version. Approval always happens in the app. Prompt: [docs/monthly-check-prompt.en.md](docs/monthly-check-prompt.en.md) · Flow: [docs/QUESTION-CATALOG.md](docs/QUESTION-CATALOG.md).
 
 ## Licence
 
