@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
-import { CheckCircle2, ExternalLink, Search, XCircle } from "lucide-react";
+import { CheckCircle2, ExternalLink, Search, ShieldCheck, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { formatDate, sourceLabel } from "@/components/challenge-view";
@@ -19,7 +20,7 @@ import {
   type QuestionStatus,
   type Role,
 } from "@/data/questions";
-import { effectiveQuestions, qualityChecks, reviewDue } from "@/lib/scoring";
+import { applyOverride, effectiveQuestions, formatOverride, parseOverride, qualityChecks, reviewDue, stripOverride } from "@/lib/scoring";
 import { useProgressStore } from "@/lib/progress";
 import { LEARN_LABEL } from "@/lib/learn";
 import { cn } from "@/lib/utils";
@@ -61,6 +62,16 @@ function StatusBadge({ status }: { status: QuestionStatus }) {
 function QuestionsPanel() {
   const data = useProgressStore((s) => s.data);
   const saveError = useProgressStore((s) => s.saveError);
+  const reviewRows = useProgressStore((s) => s.checks);
+  /** Manuell bestätigte Qualitätsregeln je Frage (nur bei freigegebenen Fragen wirksam). */
+  const overrides = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const c of reviewRows) {
+      const o = c.status === "approved" ? parseOverride(c.reason) : null;
+      if (o) map.set(c.qid, o.keys);
+    }
+    return map;
+  }, [reviewRows]);
   const questions = useMemo(() => effectiveQuestions(data.registry), [data.registry]);
   const [status, setStatus] = useState<QuestionStatus | "all">("all");
   const [role, setRole] = useState<Role | "all">("all");
@@ -195,8 +206,9 @@ function QuestionsPanel() {
             </thead>
             <tbody>
               {filtered.map((q) => {
-                const checks = qualityChecks(q);
+                const checks = applyOverride(qualityChecks(q), q.status === "approved" ? overrides.get(q.id) : null);
                 const passed = checks.filter((c) => c.passed).length;
+                const manual = checks.filter((c) => c.overridden).length;
                 const due = reviewDue(q);
                 const lq = localizeQuestion(q, lang);
                 return (
@@ -232,6 +244,11 @@ function QuestionsPanel() {
                         )}
                         {passed}/{checks.length}
                       </span>
+                      {manual > 0 && (
+                        <span className="block text-xs font-medium text-amber-800 dark:text-amber-300">
+                          {t("{n} manuell bestätigt", "{n} confirmed manually", "{n} confirmée(s) manuellement", "{n} confermata/e manualmente", { n: manual })}
+                        </span>
+                      )}
                     </td>
                     <td className="px-3 py-2.5 tabular-nums">
                       {formatDate(q.validUntil, lang)}
@@ -285,18 +302,29 @@ function FilterSelect({
 
 function QuestionDetail({ q }: { q: Question }) {
   const setRegistryStatus = useProgressStore((s) => s.setRegistryStatus);
-  const [reason, setReason] = useState(q.reviewReason ?? "");
-  const checks = qualityChecks(q);
-  const allPassed = checks.every((c) => c.passed);
-
   const learn = useProgressStore((s) => s.checks.find((c) => c.qid === q.id));
+  const saved = q.status === "approved" ? parseOverride(learn?.reason) : null;
+  const [reason, setReason] = useState(stripOverride(q.reviewReason ?? learn?.reason));
+  const rawChecks = qualityChecks(q);
+  const failedKeys = rawChecks.filter((c) => !c.passed).map((c) => c.key);
+  const [confirmed, setConfirmed] = useState<string[]>(() => (saved?.keys ?? []).filter((k) => failedKeys.includes(k)));
+  const confirmedKeys = confirmed.filter((k) => failedKeys.includes(k));
+  const checks = applyOverride(rawChecks, confirmedKeys);
+  const allPassed = checks.every((c) => c.passed);
+  const needsReason = confirmedKeys.length > 0 && reason.trim().length < 5;
+  const sameOverride =
+    q.status === "approved" && (saved?.keys ?? []).slice().sort().join() === confirmedKeys.slice().sort().join() &&
+    (saved?.note ?? "") === (confirmedKeys.length ? reason.trim() : "");
   const [saving, setSaving] = useState(false);
   const t = useT();
   const lang = useLang();
   const lq = useLocalizedQuestion(q);
   async function update(status: QuestionStatus) {
     setSaving(true);
-    const ok = await setRegistryStatus(q.id, status, status === "approved" ? null : reason.trim() || null);
+    const note = stripOverride(reason);
+    const stored =
+      status === "approved" ? (confirmedKeys.length ? formatOverride(confirmedKeys, note) : null) : note || null;
+    const ok = await setRegistryStatus(q.id, status, stored);
     setSaving(false);
     if (ok) toast.success(t("Status gespeichert: {s}", "Status saved: {s}", "Statut enregistré : {s}", "Stato salvato: {s}", { s: t(STATUS_LABEL[status]) }));
     else
@@ -397,30 +425,75 @@ function QuestionDetail({ q }: { q: Question }) {
       <div>
         <h3 className="mb-2 font-semibold">{t("Qualitätsregeln", "Quality rules", "Règles de qualité", "Regole di qualità")}</h3>
         <ul className="space-y-1.5 text-sm">
-          {checks.map((c) => (
-            <li key={c.key} className="flex items-center gap-2">
-              {c.passed ? (
-                <CheckCircle2 className="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
-              ) : (
-                <XCircle className="size-4 shrink-0 text-red-700 dark:text-red-400" aria-hidden="true" />
-              )}
-              <span className={cn(!c.passed && "font-semibold")}>
-                {t(c.label)}
-                <span className="sr-only">
-                  {c.passed ? `: ${t("erfüllt", "met", "rempli", "soddisfatta")}` : `: ${t("nicht erfüllt", "not met", "non rempli", "non soddisfatta")}`}
+          {checks.map((c) => {
+            const failed = failedKeys.includes(c.key);
+            const boxId = `override-${c.key}`;
+            return (
+              <li key={c.key} className="space-y-1">
+                <span className="flex items-center gap-2">
+                  {c.overridden ? (
+                    <ShieldCheck className="size-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+                  ) : c.passed ? (
+                    <CheckCircle2 className="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+                  ) : (
+                    <XCircle className="size-4 shrink-0 text-red-700 dark:text-red-400" aria-hidden="true" />
+                  )}
+                  <span className={cn(!c.passed && "font-semibold")}>
+                    {t(c.label)}
+                    <span className="sr-only">
+                      {c.overridden
+                        ? `: ${t("manuell bestätigt", "confirmed manually", "confirmée manuellement", "confermata manualmente")}`
+                        : c.passed
+                          ? `: ${t("erfüllt", "met", "rempli", "soddisfatta")}`
+                          : `: ${t("nicht erfüllt", "not met", "non rempli", "non soddisfatta")}`}
+                    </span>
+                  </span>
                 </span>
-              </span>
-            </li>
-          ))}
+                {failed && (
+                  <span className="ml-6 flex items-center gap-2">
+                    <Checkbox
+                      id={boxId}
+                      checked={confirmedKeys.includes(c.key)}
+                      disabled={saving}
+                      onCheckedChange={(v) =>
+                        setConfirmed((cur) => (v === true ? [...cur.filter((k) => k !== c.key), c.key] : cur.filter((k) => k !== c.key)))
+                      }
+                    />
+                    <Label htmlFor={boxId} className="text-xs font-normal">
+                      {t(
+                        "Geprüft – Regel manuell als erfüllt bestätigen",
+                        "Reviewed – confirm this rule manually as met",
+                        "Vérifié – confirmer manuellement cette règle",
+                        "Verificato – confermare manualmente la regola",
+                      )}
+                    </Label>
+                  </span>
+                )}
+              </li>
+            );
+          })}
         </ul>
+        {saved && q.status === "approved" && (
+          <p className="mt-2 text-xs">
+            {t(
+              "Freigegeben mit Übersteuerung von {by} am {date}.",
+              "Approved with override by {by} on {date}.",
+              "Validée avec dérogation par {by} le {date}.",
+              "Approvata con deroga da {by} il {date}.",
+              { by: learn?.changedBy ?? "–", date: learn?.changedAt ? formatDate(new Date(learn.changedAt).toISOString().slice(0, 10), lang) : "–" },
+            )}
+          </p>
+        )}
       </div>
 
       <div className="space-y-3 border-t pt-4">
         <Label htmlFor="review-reason" className="font-semibold">{t("Prüfgrund", "Review reason", "Motif de vérification", "Motivo della verifica")}</Label>
         <Textarea id="review-reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={2} />
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => void update("approved")} disabled={saving || !allPassed || q.status === "approved"}>
-            {t("Freigeben", "Approve", "Valider", "Approva")}
+          <Button onClick={() => void update("approved")} disabled={saving || !allPassed || needsReason || sameOverride || (q.status === "approved" && !confirmedKeys.length && !saved)}>
+            {confirmedKeys.length
+              ? t("Mit Übersteuerung freigeben", "Approve with override", "Valider avec dérogation", "Approva con deroga")
+              : t("Freigeben", "Approve", "Valider", "Approva")}
           </Button>
           <Button variant="outline" onClick={() => void update("review")} disabled={saving || q.status === "review"}>
             {t("Zur Prüfung", "Send to review", "À vérifier", "Da verificare")}
@@ -429,13 +502,23 @@ function QuestionDetail({ q }: { q: Question }) {
             {t("Zurückziehen", "Retire", "Retirer", "Ritira")}
           </Button>
         </div>
-        {!allPassed && q.status !== "approved" && (
+        {!allPassed && (
           <p className="text-sm font-medium">
             {t(
-              "Freigabe erst möglich, wenn alle Qualitätsregeln erfüllt sind.",
-              "Approval is only possible once all quality rules are met.",
-              "La validation n'est possible que si toutes les règles de qualité sont remplies.",
-              "L'approvazione è possibile solo quando tutte le regole di qualità sono soddisfatte.",
+              "Freigabe erst möglich, wenn alle Qualitätsregeln erfüllt oder nach Prüfung manuell bestätigt sind.",
+              "Approval is only possible once all quality rules are met or have been confirmed manually after review.",
+              "La validation n'est possible que si toutes les règles sont remplies ou confirmées manuellement après vérification.",
+              "L'approvazione è possibile solo quando tutte le regole sono soddisfatte o confermate manualmente dopo la verifica.",
+            )}
+          </p>
+        )}
+        {allPassed && needsReason && (
+          <p className="text-sm font-medium">
+            {t(
+              "Bitte im Prüfgrund kurz begründen, warum die Regel trotzdem erfüllt ist. Die Begründung wird in der SharePoint-Liste gespeichert.",
+              "Please explain in the review reason why the rule is met anyway. The reason is saved to the SharePoint list.",
+              "Veuillez expliquer dans le motif pourquoi la règle est tout de même remplie. Le motif est enregistré dans la liste SharePoint.",
+              "Spiega nel motivo perché la regola è comunque soddisfatta. Il motivo viene salvato nell'elenco SharePoint.",
             )}
           </p>
         )}

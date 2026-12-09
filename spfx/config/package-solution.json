@@ -4,7 +4,7 @@
     "name": "copilot-clues-client-side-solution",
     "title": "Copilot Clues: Who am AI?",
     "id": "241b4ec6-4ddb-46cc-ba81-83480d779f8e",
-    "version": "1.0.0.0",
+    "version": "1.1.0.0",
     "includeClientSideAssets": true,
     "skipFeatureDeployment": true,
     "developer": {
@@ -37,7 +37,7 @@
         "title": "Copilot Clues Feature",
         "description": "Activates the Copilot Clues web part.",
         "id": "8176837f-3987-4b92-952a-68506265296d",
-        "version": "1.0.0.0"
+        "version": "1.1.0.0"
       }
     ]
   },

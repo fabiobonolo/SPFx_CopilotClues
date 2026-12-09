@@ -96,6 +96,7 @@
   --brand-green: #C7EC5F;
   --brand-purple: #0B819C;
   --brand-lime: #C7EC5F;
+  --app-mark: #C7EC5F;              /* Bildmarke: Signature Lime auf Deep Ink */
   --brand-lime-soft: #F5FBE6;
 }
 
@@ -179,6 +180,7 @@
   --brand-purple: #0B819C;
   --brand-lime: #4F6B0F;            /* Lime als Text auf Weiss: Lime 900 */
   --brand-lime-soft: #F5FBE6;
+  --app-mark: #112D40;              /* Bildmarke: Deep Ink auf Weiss */
 }
 
 /* Im Light Mode heben sich die Lime-Boxen mit kräftigerer Lime-Kontur und leichtem Schatten ab. */

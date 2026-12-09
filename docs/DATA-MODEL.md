@@ -26,6 +26,8 @@ Alle Listen legt der Einrichtungs-Assistent auf der **Daten-Website** an. Massge
 
 **CopilotClues-Fragenpruefung** – `Title` (question id), `Status` (`approved`/`review`/`draft`/`retired`), `Pruefgrund`, `LearnErgebnis` (`ok`/`abweichung`/`quelle-fehlt`/`offen`), `LearnNotiz`, `LearnGeprueftAm` (YYYY-MM-DD), `Produkt`, `KorrekteAntwort`, `QuelleUrl`, `Kernaussage`, `GeaendertAm` (Unix ms), `GeaendertVon`
 
+  Manual quality override: when an admin approves a question although an automatic quality rule failed, `Pruefgrund` starts with `[override:<rule keys>]` followed by the reason, e.g. `[override:contrast,valid] Contrast is in clue 3; source re-checked`. Rule keys: `unique`, `contrast`, `source`, `nodev`, `meta`, `valid`. The override only applies while `Status` is `approved`; sending the question back to review removes it.
+
 **CopilotClues-Admins** – `Title` (name), `BenutzerId` (Entra object id, indexed), `HinzugefuegtVon`
 
 **CopilotClues-Einstellungen** – `Title` (key), `Wert` (value). Keys: `RanglisteAktiv`, `AdminGruppe`, `AdminGruppeId`, `SpielerGruppe`, `SpielerGruppeId`, `Spielberechtigung` (`group`/`all`/`manual`), `EingerichtetAm`, `EingerichtetVon`, `Version`

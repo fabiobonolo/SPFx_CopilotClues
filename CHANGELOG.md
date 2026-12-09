@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0 – 2026-12-09
+
+- New app mark: AI sparkle symbol without a background shape (Signature Lime in dark mode, Deep Ink in light mode); also used as web part icon and Teams app icon
+- Question review: admins can confirm a failed quality rule manually after review and approve the question with an override. A short reason is required; the decision is stored in the `Pruefgrund` field of the review list as `[override:<rules>] <reason>` together with `GeaendertVon` and `GeaendertAm`
+
 ## 1.0.0 – 2026-12-08
 
 - SharePoint Framework package (SPFx 1.24, Heft) for Microsoft Teams and SharePoint

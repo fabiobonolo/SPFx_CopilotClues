@@ -108,6 +108,41 @@ export interface QualityCheck {
   key: string;
   label: Msg;
   passed: boolean;
+  /** Regel nicht automatisch erfüllt, aber von einer Admin-Person manuell bestätigt. */
+  overridden?: boolean;
+}
+
+// ── Übersteuerung der Qualitätsregeln ──────────────────
+// Wird im Prüfgrund der Fragenprüfungs-Liste festgehalten, z. B.
+// "[override:contrast,valid] Abgrenzung steht in Hinweis 3; Quelle erneut geprüft".
+// So bleibt die Entscheidung in SharePoint sichtbar und nachvollziehbar.
+const OVERRIDE_RE = /^\[override:([a-z,\s]*)\]\s*/i;
+
+export interface QualityOverride {
+  keys: string[];
+  note: string;
+}
+
+export function parseOverride(reason: string | null | undefined): QualityOverride | null {
+  if (!reason) return null;
+  const m = OVERRIDE_RE.exec(reason);
+  if (!m) return null;
+  const keys = m[1].split(",").map((k) => k.trim().toLowerCase()).filter(Boolean);
+  return keys.length ? { keys, note: reason.slice(m[0].length).trim() } : null;
+}
+
+export function formatOverride(keys: string[], note: string): string {
+  return `[override:${keys.join(",")}] ${note.trim()}`;
+}
+
+/** Prüfgrund ohne Übersteuerungs-Marker, für die Anzeige. */
+export function stripOverride(reason: string | null | undefined): string {
+  return (reason ?? "").replace(OVERRIDE_RE, "").trim();
+}
+
+export function applyOverride(checks: QualityCheck[], keys: readonly string[] | null | undefined): QualityCheck[] {
+  if (!keys?.length) return checks;
+  return checks.map((c) => (!c.passed && keys.includes(c.key) ? { ...c, passed: true, overridden: true } : c));
 }
 
 export function qualityChecks(q: Question, today = new Date()): QualityCheck[] {
